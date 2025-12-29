@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 文字換行整理工具</title>
+    <style>
+        :root {
+            --primary-color: #4a90e2;
+            --bg-color: #f5f7fa;
+            --text-color: #333;
+            --border-color: #ddd;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        h1 {
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            color: #2c3e50;
+        }
+
+        .container {
+            display: flex;
+            gap: 20px;
+            width: 100%;
+            max-width: 1200px;
+            flex: 1;
+        }
+
+        .box {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-weight: bold;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        textarea {
+            flex: 1;
+            padding: 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 16px;
+            line-height: 1.5;
+            resize: none;
+            outline: none;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            transition: border-color 0.2s;
+        }
+
+        textarea:focus {
+            border-color: var(--primary-color);
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 10px;
+            min-width: 180px;
+        }
+
+        .option-box {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            margin-bottom: 10px;
+        }
+
+        .option-box label {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            margin-bottom: 0;
+            font-weight: normal;
+            font-size: 14px;
+        }
+
+        .option-box input[type="checkbox"] {
+            margin-right: 8px;
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        button:hover {
+            background-color: #357abd;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        button.secondary {
+            background-color: #fff;
+            color: #666;
+            border: 1px solid #ccc;
+        }
+
+        button.secondary:hover {
+            background-color: #f0f0f0;
+        }
+
+        .info-text {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+            line-height: 1.4;
+        }
+
+        /* 手機版響應式調整 */
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+            .controls {
+                flex-direction: column;
+                padding: 10px 0;
+                min-width: 100%;
+            }
+            .option-box {
+                margin-bottom: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>AI 文字多餘換行清除器</h1>
+
+    <div class="container">
+        <div class="box">
+            <label for="input">輸入原始文字 (轉化前)</label>
+            <textarea id="input" placeholder="請將文字貼在這裡..."></textarea>
+        </div>
+
+        <div class="controls">
+            <div class="option-box">
+                <label>
+                    <input type="checkbox" id="keepParagraphs" checked>
+                    保留段落空行
+                </label>
+                <div class="info-text">勾選後將保留段落之間的空行（2個以上換行），僅移除段落內的多餘換行</div>
+            </div>
+
+            <button onclick="processText()">執行轉換 ➜</button>
+            <button class="secondary" onclick="copyResult()">複製結果</button>
+            <button class="secondary" onclick="clearAll()">清空</button>
+        </div>
+
+        <div class="box">
+            <label for="output">轉換結果 (轉化後)</label>
+            <textarea id="output" placeholder="結果會顯示在這裡..." readonly></textarea>
+        </div>
+    </div>
+
+    <script>
+        const inputArea = document.getElementById('input');
+        const outputArea = document.getElementById('output');
+        const keepParagraphsCheckbox = document.getElementById('keepParagraphs');
+
+        function processText() {
+            const originalText = inputArea.value;
+            const keepParagraphs = keepParagraphsCheckbox.checked;
+
+            let processedText;
+
+            if (keepParagraphs) {
+                // 策略 3：保留段落空行
+                // 步驟 1: 將 3 個以上換行統一為 2 個換行（段落分隔）
+                processedText = originalText.replace(/\n{3,}/g, '\n\n');
+                
+                // 步驟 2: 移除段落內的單一換行（但保留段落間的雙換行）
+                // 使用負向環視確保不影響雙換行
+                processedText = processedText.replace(/([^\n])\n([^\n])/g, '$1$2');
+                
+                // 步驟 3: 去除首尾空白
+                processedText = processedText.trim();
+            } else {
+                // 原邏輯：將所有多個換行合併為單一換行
+                processedText = originalText.replace(/\n+/g, '\n').trim();
+            }
+
+            outputArea.value = processedText;
+        }
+
+        function copyResult() {
+            if (!outputArea.value) return;
+            
+            outputArea.select();
+            outputArea.setSelectionRange(0, 99999); // 手機版兼容
+
+            navigator.clipboard.writeText(outputArea.value).then(() => {
+                const copyBtn = document.querySelector('button[onclick="copyResult()"]');
+                const originalText = copyBtn.innerText;
+                copyBtn.innerText = "已複製！";
+                setTimeout(() => {
+                    copyBtn.innerText = originalText;
+                }, 1500);
+            });
+        }
+
+        function clearAll() {
+            inputArea.value = '';
+            outputArea.value = '';
+            inputArea.focus();
+        }
+
+        // 自動執行轉換（可選功能）
+        inputArea.addEventListener('input', function() {
+            if (this.value) {
+                processText();
+            }
+        });
+
+        keepParagraphsCheckbox.addEventListener('change', function() {
+            if (inputArea.value) {
+                processText();
+            }
+        });
+    </script>
+
+</body>
+</html>
